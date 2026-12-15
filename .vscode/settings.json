@@ -1,0 +1,16 @@
+{
+    "files.associations": {
+        "*.c++": "cpp",
+        "*.h++": "cpp",
+        "*.h": "cpp"
+    },
+    "cmake.generator": "Ninja",
+    "cmake.configureOnOpen": true,
+    "cmake.configureSettings": {
+        "CMAKE_CXX_COMPILER": "clang++"
+    },
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/Include"
+    ]
+}

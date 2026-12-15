@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug database",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/database",
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": true,
+            "MIMode": "lldb",
+            "preLaunchTask": "Clang: build (debug)"
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+[
+{
+  "directory": "/home/sanjay7178/database/build",
+  "command": "/home/linuxbrew/.linuxbrew/bin/clang++ -I/home/sanjay7178/database/Include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles/database.dir/src/main.c++.o -c /home/sanjay7178/database/src/main.c++",
+  "file": "/home/sanjay7178/database/src/main.c++",
+  "output": "/home/sanjay7178/database/build/CMakeFiles/database.dir/src/main.c++.o"
+},
+{
+  "directory": "/home/sanjay7178/database/build",
+  "command": "/home/linuxbrew/.linuxbrew/bin/clang++ -I/home/sanjay7178/database/Include -g -std=c++20 -Wall -Wextra -Wpedantic -o CMakeFiles/database.dir/src/Storage/Field/Field.c++.o -c /home/sanjay7178/database/src/Storage/Field/Field.c++",
+  "file": "/home/sanjay7178/database/src/Storage/Field/Field.c++",
+  "output": "/home/sanjay7178/database/build/CMakeFiles/database.dir/src/Storage/Field/Field.c++.o"
+}
+]

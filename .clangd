@@ -1,0 +1,7 @@
+# clangd uses ./compile_commands.json, a symlink to build/compile_commands.json
+# that CMake refreshes on every configure.
+CompileFlags:
+  Compiler: clang++
+
+Index:
+  Background: Build
