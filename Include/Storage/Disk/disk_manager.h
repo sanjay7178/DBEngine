@@ -1,3 +1,9 @@
 #pragma once
 
-#include "Page/Page.h";
+#include "Storage/"
+
+class DiskManager{
+    // file name_name 
+    string file_name;
+    // page dir 
+};

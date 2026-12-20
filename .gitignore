@@ -1,0 +1,22 @@
+# Bazel outputs and convenience symlinks
+/bazel-*
+
+# Compile database (generated locally per machine)
+/compile_commands.json
+
+# clangd cache
+.cache/
+
+# CMake / Make build directories
+.build/
+.out/
+
+# Compiled objects and dependency files
+*.o
+*.d
+
+# macOS
+.DS_Store
+
+# Personal Bazel user overrides
+user.bazelrc

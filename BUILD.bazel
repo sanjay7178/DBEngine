@@ -1,0 +1,45 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+# Automatically picks up any new source/header files added under src/ and Include/.
+cc_library(
+    name = "db_lib",
+    srcs = glob(
+        [
+            "src/**/*.c++",
+            "src/**/*.cpp",
+        ],
+        exclude = [
+            "src/main.c++",
+            "src/main.cpp",
+        ],
+    ),
+    hdrs = glob([
+        "Include/**/*.h",
+        "Include/**/*.h++",
+        "Include/**/*.hpp",
+    ]),
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+    ],
+    includes = ["Include"],
+)
+
+cc_binary(
+    name = "database",
+    srcs = ["src/main.c++"],
+    copts = [
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+    ],
+    deps = [":db_lib"],
+)
+
+# Generates ./compile_commands.json for clangd / IDE IntelliSense:
+#   bazel run //:compile_commands
+alias(
+    name = "compile_commands",
+    actual = "@wolfd_bazel_compile_commands//:generate_compile_commands",
+)
