@@ -47,4 +47,8 @@ public:
 
 
     void print_field();
+    int serialize_fields(char *buffer);
+    int deserialize_fields(char *buffer);
+    int get_serialize_size();
+
 };

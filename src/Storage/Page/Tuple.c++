@@ -1,6 +1,8 @@
 #include "Storage/Page/Tuple.h"
 #include "Storage/Page/Field.h"
+#include <cstring>
 #include <vector>
+
 
 Tuple::Tuple(vector<Field> fields)
 {
@@ -28,8 +30,8 @@ vector<Field> Tuple::get_tuple_fields()
 }
 
 void Tuple::print_tuple(){
-    cout << "Tuple size: " << this->size << endl;
-    cout << "Is deleted: " << this->is_deleted << endl;
+    // cout << "Tuple size: " << this->size << endl;
+    // cout << "Is deleted: " << this->is_deleted << endl;
     for (auto& f : this->fields)
     {
         f.print_field();
@@ -41,6 +43,46 @@ void Tuple::mark_as_deleted()
     this->is_deleted = true;
 }
 
+/*
+ // metadata
+ int size{0};
+ bool is_deleted;
+ // tuple is just a vector of fields
+ vector<Field> fields;
+ */
+int Tuple::serialize_tuple(char *buffer)
+{
+    int offset = 0;
+
+    std::memcpy(buffer+offset, &this->is_deleted, sizeof(is_deleted));
+    offset += sizeof(is_deleted);
+
+    std::memcpy(buffer+offset, &this->size, sizeof(size));
+    offset += sizeof(size);
+
+    for (auto &f: fields) {
+        offset += f.serialize_fields(buffer+offset);
+    }
+    return offset;
+}
+
+
+void Tuple::deserialize_tuple(char *buffer)
+{
+    int offset = 0;
+    // load is_deleted 
+    memcpy(&this->is_deleted, buffer+offset, sizeof(is_deleted));
+    offset += sizeof(is_deleted);
+    // load size
+    memcpy(&this->size, buffer+offset, sizeof(size));
+    offset += sizeof(size);
+    // this->fields.clear();
+    // deserialize each fields
+    for (auto &f : fields) {
+        offset += f.deserialize_fields(buffer+offset);
+        // fields.push_back(f);
+    }
+}
 /*
 int main()
 {
@@ -74,11 +116,22 @@ int main()
 
     // create the tuple
     Tuple tuple(fields);
-    cout << "Tuple size: " << tuple.get_tuple_size() << endl;
-    cout << "Is deleted: " << tuple.get_is_deleted() << endl;
+    // cout << "Tuple size: " << tuple.get_tuple_size() << endl;
+    // cout << "Is deleted: " << tuple.get_is_deleted() << endl;
+    // tuple.print_tuple();
+    // tuple.mark_as_deleted();
+    // tuple.print_tuple();
+    // cout << "Is deleted: " << tuple.get_is_deleted() << endl;
+
+    cout << "Tuple serialization" << endl;
+    char buffer[100];
+    tuple.serialize_tuple(buffer);
     tuple.print_tuple();
-    tuple.mark_as_deleted();
-    tuple.print_tuple();
-    cout << "Is deleted: " << tuple.get_is_deleted() << endl;
+    cout << endl;
+
+    cout << "Tuple deserialization" << endl;
+    Tuple new_tuple(fields);
+    new_tuple.deserialize_tuple(buffer);
+    new_tuple.print_tuple();
 }
 */

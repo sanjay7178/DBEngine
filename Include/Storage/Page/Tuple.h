@@ -21,4 +21,7 @@ public:
     vector<Field> get_tuple_fields();
     void print_tuple();
     void mark_as_deleted();
+
+    int serialize_tuple(char *buffer);
+    void deserialize_tuple(char *buffer);
 };

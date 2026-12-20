@@ -32,6 +32,11 @@ public:
 
     // crud:
     int insert_tuple(Tuple& tuple);
+    bool get_tuple(int slot_num , Tuple& tuple);
+    bool delete_tuple(int slot_num);
+    int update_tuple(int slot_num , Tuple& new_tuple);
+    
+    
     
 
 };
