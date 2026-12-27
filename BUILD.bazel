@@ -1,4 +1,5 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 # Automatically picks up any new source/header files added under src/ and Include/.
 cc_library(
@@ -8,16 +9,20 @@ cc_library(
             "src/**/*.c++",
             "src/**/*.cpp",
         ],
+        allow_empty = True,
         exclude = [
             "src/main.c++",
             "src/main.cpp",
         ],
     ),
-    hdrs = glob([
-        "Include/**/*.h",
-        "Include/**/*.h++",
-        "Include/**/*.hpp",
-    ]),
+    hdrs = glob(
+        [
+            "Include/**/*.h",
+            "Include/**/*.h++",
+            "Include/**/*.hpp",
+        ],
+        allow_empty = True,
+    ),
     copts = [
         "-Wall",
         "-Wextra",
@@ -39,7 +44,7 @@ cc_binary(
 
 # Generates ./compile_commands.json for clangd / IDE IntelliSense:
 #   bazel run //:compile_commands
-alias(
+sh_binary(
     name = "compile_commands",
-    actual = "@wolfd_bazel_compile_commands//:generate_compile_commands",
+    srcs = ["tools/gen_compile_commands.py"],
 )

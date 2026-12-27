@@ -37,6 +37,8 @@ public:
     int update_tuple(int slot_num , Tuple& new_tuple);
     
     
-    
+    char* getData(){
+        return this->data;
+    }
 
 };
