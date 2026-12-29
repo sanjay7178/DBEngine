@@ -3,6 +3,7 @@
 #include "Storage/Page/Page.h"
 #include <cstddef>
 #include <unordered_map>
+#include <vector>
 #include "fstream"
 #define CAPACITY 100 ;
 
@@ -21,6 +22,7 @@ class DiskManager{
     // the actual file 
     fstream DB_file ;
     int capacity = CAPACITY // capacity of load pages 
+    vector<size_t > deleted_pages ;
 
 public:
     DiskManager(const string& file_name);
@@ -28,7 +30,7 @@ public:
     // crud 
     void write_page(int page_id, char* data);
     void read_page(int page_id , char* data);
-    void delte_page(int page_id );
+    void delete_page(int page_id );
     
     size_t allocate_page();
 
@@ -36,4 +38,6 @@ public:
     void resizeFile();
     int get_number_of_pages();
     vector<int> get_all_page_ids();
+    void save_dm();
+    void load_dm();
 };
