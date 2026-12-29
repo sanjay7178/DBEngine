@@ -117,3 +117,156 @@ new_tuple (already built from `fields`)                  buffer
                      f ─────────────────┘  f *is* fields[0],
                                            not a copy of it
 ```
+
+
+---
+
+## Free List & Reusing Deleted Pages (`deleted_pages`)
+
+When `DiskManager::allocate_page()` runs, it checks `deleted_pages` **before** computing a new
+slot at the end of `DB.bin`:
+
+```cpp
+if (!this->deleted_pages.empty())
+{
+    size_t offset = this->deleted_pages.back();
+    this->deleted_pages.pop_back();
+    return offset;
+}
+```
+
+Two reasons:
+1. **Avoid disk holes (fragmentation)** — reuse freed 4 KB slots instead of growing `DB.bin` forever.
+2. **Prevent overwriting a live page** — because the new-slot formula uses `pages_dir.size() + 1`.
+
+### Step 1: Write Page 5 and Page 6 (`PAGE_SIZE = 4096`)
+
+```
+DB.bin on disk:
+┌──────────┬───────────────┬───────────────┬──────────┐
+│ Slot 0   │ Slot 1 (4096) │ Slot 2 (8192) │ Slot 3   │
+│ (meta)   │   [Page 5]    │   [Page 6]    │  (free)  │
+└──────────┴───────────────┴───────────────┴──────────┘
+
+pages_dir     = { 5 -> 4096, 6 -> 8192 }   (size = 2)
+deleted_pages = [ ]
+```
+
+### Step 2: `delete_page(5)` (soft delete)
+
+Remove `5` from `pages_dir` and push its offset (`4096`) onto `deleted_pages`:
+
+```
+DB.bin on disk:
+┌──────────┬───────────────┬───────────────┬──────────┐
+│ Slot 0   │ Slot 1 (4096) │ Slot 2 (8192) │ Slot 3   │
+│ (meta)   │  [FREE HOLE]  │   [Page 6]    │  (free)  │
+└──────────┴───────────────┴───────────────┴──────────┘
+
+pages_dir     = { 6 -> 8192 }              (size = 1)
+deleted_pages = [ 4096 ]
+```
+
+### Step 3A: Write Page 7 — WITHOUT checking `deleted_pages`
+
+```
+allocate_page() computes:
+  slot   = pages_dir.size() + 1 = 1 + 1 = 2
+  offset = 2 * 4096 = 8192   ◄── SAME OFFSET AS PAGE 6!
+
+┌──────────┬───────────────┬─────────────────────┬──────────┐
+│ Slot 0   │ Slot 1 (4096) │ Slot 2 (8192)       │ Slot 3   │
+│ (meta)   │  [WASTED!]    │ [Page 7 OVERWROTE 6]│  (free)  │
+└──────────┴───────────────┴─────────────────────┴──────────┘
+
+pages_dir = { 6 -> 8192, 7 -> 8192 }   ◄── CORRUPTED
+```
+
+### Step 3B: Write Page 7 — WITH checking `deleted_pages`
+
+```
+allocate_page() pops from deleted_pages (O(1) stack):
+  offset = deleted_pages.back()  →  4096
+  deleted_pages.pop_back()       →  [ ]
+
+┌──────────┬───────────────┬───────────────┬──────────┐
+│ Slot 0   │ Slot 1 (4096) │ Slot 2 (8192) │ Slot 3   │
+│ (meta)   │   [Page 7]    │   [Page 6]    │  (free)  │
+└──────────┴───────────────┴───────────────┴──────────┘
+
+pages_dir     = { 6 -> 8192, 7 -> 4096 }   (size = 2)
+deleted_pages = [ ]
+```
+
+### Step 4: Write Page 8 (`deleted_pages` is empty again)
+
+```
+slot   = pages_dir.size() + 1 = 2 + 1 = 3
+offset = 3 * 4096 = 12288
+
+┌──────────┬───────────────┬───────────────┬───────────────┐
+│ Slot 0   │ Slot 1 (4096) │ Slot 2 (8192) │ Slot 3 (12288)│
+│ (meta)   │   [Page 7]    │   [Page 6]    │   [Page 8]    │
+└──────────┴───────────────┴───────────────┴───────────────┘
+
+pages_dir     = { 6 -> 8192, 7 -> 4096, 8 -> 12288 }
+deleted_pages = [ ]
+```
+
+
+---
+
+## `reinterpret_cast` on Raw Page Buffers
+
+`reinterpret_cast` tells the compiler: **"Don't copy or convert any bytes — just view this
+exact same memory address as a different type."**
+
+`read_page(...)` fills `char* buffer` with 4096 untyped bytes from disk. You can't write
+`buffer->num_of_tuples` on a `char*`, so `reinterpret_cast<PageHeader*>(buffer)` lays a
+`PageHeader` stencil over the first 16 bytes with zero copying:
+
+```cpp
+PageHeader* header = reinterpret_cast<PageHeader*>(buffer);
+assert(reinterpret_cast<PageHeader*>(deleted_buf)->num_of_tuples == 0);
+```
+
+### Raw bytes vs. `PageHeader*` view
+
+Suppose `buffer` starts at address `0x1000`:
+
+```
+As char* buffer (4096 raw bytes):
+  0x1000         0x1004         0x1008         0x100C         0x1010 ... 0x1FFF
+┌──────────────┬──────────────┬──────────────┬──────────────┬────────────────────────┐
+│ 05 00 00 00  │ 05 00 00 00  │ 00 00 00 00  │ A0 0F 00 00  │ Slots & Tuple data ... │
+└──────────────┴──────────────┴──────────────┴──────────────┴────────────────────────┘
+▲
+buffer (char*)  →  buffer[0] is just byte 0x05
+
+
+After PageHeader* header = reinterpret_cast<PageHeader*>(buffer):
+
+header (PageHeader*) = 0x1000   (exact same address, zero copy)
+│
+▼
+┌───────────────┬───────────────┬───────────────────────┬────────────────┐
+│    page_id    │ num_of_tuples │ num_of_deleted_tuples │ offset_pointer │
+│   (4B, int)   │   (4B, int)   │       (4B, int)       │   (4B, int)    │
+├───────────────┼───────────────┼───────────────────────┼────────────────┤
+│  05 00 00 00  │  05 00 00 00  │      00 00 00 00      │  A0 0F 00 00   │ ...
+│       5       │       5       │           0           │      4000      │
+└───────────────┴───────────────┴───────────────────────┴────────────────┘
++0 bytes        +4 bytes        +8 bytes                +12 bytes
+```
+
+- `header->page_id` reads the 4-byte `int` at `0x1000 + 0` (`5`).
+- `header->num_of_tuples` reads the 4-byte `int` at `0x1000 + 4` (`5`).
+- Writing `header->num_of_tuples = 6` mutates bytes `4..7` directly inside `buffer`.
+
+### Key differences & caveat
+
+- **`static_cast`**: converts values (e.g., `double 9.7` → `int 9`; bits change).
+- **`reinterpret_cast`**: re-labels the pointer (bits do not change; zero runtime cost).
+- **Caveat**: no safety checks — if `buffer` is uninitialized, unaligned, or doesn't actually
+  start with a `PageHeader`, it silently reads garbage. For a safe copy-based read without
+  strict-aliasing/alignment concerns, use `memcpy(&header, buffer, sizeof(PageHeader))`.
