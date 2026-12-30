@@ -8,6 +8,7 @@
 .cache/
 
 # CMake / Make build directories
+/build/
 .build/
 .out/
 

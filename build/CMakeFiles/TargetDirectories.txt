@@ -1,3 +1,0 @@
-/home/sanjay7178/database/build/CMakeFiles/database.dir
-/home/sanjay7178/database/build/CMakeFiles/edit_cache.dir
-/home/sanjay7178/database/build/CMakeFiles/rebuild_cache.dir

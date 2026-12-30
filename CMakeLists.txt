@@ -4,7 +4,7 @@ project(database LANGUAGES CXX)
 # This project is built with clang++ so the compiler matches .clangd, the
 # compile_commands.json database and .clang-format.
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    message(FATAL_ERROR
+  message(FATAL_ERROR
         "database is built with clang++, but CMake picked ${CMAKE_CXX_COMPILER_ID} "
         "(${CMAKE_CXX_COMPILER}).\n"
         "Configure with: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++")
@@ -15,7 +15,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
-    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
 # Emits build/compile_commands.json for clangd and clang-tidy, and links it at
@@ -26,7 +26,7 @@ file(CREATE_LINK "${_compile_db}" "${CMAKE_SOURCE_DIR}/compile_commands.json" SY
 
 add_executable(database
     src/main.c++
-    src/Storage/Field/Field.c++
+    src/Storage/Page/Field.c++
 )
 
 target_include_directories(database PRIVATE Include)

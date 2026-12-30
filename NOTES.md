@@ -270,3 +270,9 @@ header (PageHeader*) = 0x1000   (exact same address, zero copy)
 - **Caveat**: no safety checks — if `buffer` is uninitialized, unaligned, or doesn't actually
   start with a `PageHeader`, it silently reads garbage. For a safe copy-based read without
   strict-aliasing/alignment concerns, use `memcpy(&header, buffer, sizeof(PageHeader))`.
+
+
+![](image.png)
+
+frame evition on frames to are add on fixed frame size - LRU 
+![](image_1.png)
